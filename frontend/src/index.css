@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@theme {
+  --color-blush: #D9A6A9;
+  --color-blush-deep: #B9787D;
+  --color-blush-soft: #F3E0E1;
+  --color-cream: #F8F1EB;
+  --color-cream-deep: #EFE4DA;
+  --color-champagne: #D6B779;
+  --color-champagne-deep: #A98A4E;
+  --color-champagne-soft: #F2E8D3;
+  --color-charcoal: #30272A;
+  --color-charcoal-soft: #6E6063;
+
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Jost", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --animate-fade-up: fade-up 0.6s ease-out both;
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-cream font-sans text-charcoal antialiased; }
+  h1, h2, h3, h4 { @apply font-serif; }
+  ::selection { @apply bg-blush text-charcoal; }
+  :focus-visible { outline: 2px solid var(--color-champagne-deep); outline-offset: 2px; }
+}
+
+@layer components {
+  .container-x { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+  .eyebrow { @apply text-xs font-medium tracking-[0.3em] uppercase text-champagne-deep; }
+  .input {
+    @apply w-full rounded-xl border border-cream-deep bg-white px-4 py-2.5 text-sm text-charcoal
+      placeholder:text-charcoal-soft/60 transition focus:border-blush-deep focus:ring-2 focus:ring-blush/30 focus:outline-none;
+  }
+  .label { @apply mb-1.5 block text-sm font-medium text-charcoal; }
+  .card { @apply rounded-2xl border border-cream-deep bg-white; }
+}
