@@ -18,6 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Every API response is JSON, even for errors and unauthenticated requests.
         $middleware->api(prepend: [ForceJsonResponse::class]);
 
+        // Hosts like Railway terminate HTTPS at a proxy; trust its forwarded headers
+        // so Laravel generates https:// URLs and sees the real client IP (rate limits).
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
         ]);

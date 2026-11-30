@@ -88,7 +88,7 @@ If two customers try to book the same stylist at the same moment, the row lock m
 | Layer | Technology |
 |---|---|
 | Frontend | React 19, Vite, Tailwind CSS 4, React Router, Lucide React |
-| Backend | PHP 8.3+, Laravel 13, Laravel Sanctum, Form Requests, API Resources, Mailables |
+| Backend | PHP 8.4+, Laravel 13, Laravel Sanctum, Form Requests, API Resources, Mailables |
 | Database | MySQL (Eloquent ORM). Tests run on in-memory SQLite |
 | Integrations | WhatsApp click-to-chat (`wa.me`), Google Maps embed, Laravel file storage, email |
 
@@ -114,7 +114,7 @@ If two customers try to book the same stylist at the same moment, the row lock m
 ## Getting started
 
 ### Requirements
-- **PHP 8.3+** with the `pdo_mysql`, `mbstring`, `openssl`, `fileinfo` and `gd` extensions, plus **Composer**
+- **PHP 8.4+** with the `pdo_mysql`, `mbstring`, `openssl`, `fileinfo` and `gd` extensions, plus **Composer**
 - **MySQL 8** (or MariaDB 10.6+). XAMPP, Laragon or Herd all work.
 - **Node.js 20.19+**
 
@@ -220,9 +220,71 @@ Dashboard (`/api/admin/...`, Bearer token): `dashboard`, `appointments` (list, c
 
 ## Deployment
 
-The app is two parts that deploy separately: the **Laravel API** (needs PHP + MySQL) and the **React site** (static files).
+The app is two parts that deploy separately: the **Laravel API** (needs PHP + MySQL) and the **React site** (static files). The recommended setup is **Railway** for the API and database, and **Vercel** for the site.
 
-### Backend (any PHP 8.3+ host: cPanel, a VPS, Laravel Forge, Railway…)
+### Recommended: Railway (API + MySQL) and Vercel (site)
+
+The repo already contains what Railway needs:
+- `backend/railway.json` builds with Railpack, runs `php artisan migrate --force` before every deploy, and uses `/up` as the health check.
+- `backend/config/filesystems.php` has Laravel serve uploaded images itself, so no `storage:link` symlink is needed.
+- `bootstrap/app.php` trusts Railway's HTTPS proxy.
+
+**1. Railway: database**
+- Create a project, then choose **+ Create → Database → MySQL**.
+
+**2. Railway: API service**
+1. **+ Create → GitHub Repo →** pick this repo.
+2. In the service's **Settings**:
+   - **Root Directory:** `/backend`
+   - **Railway Config File:** `/backend/railway.json`. Railway doesn't look inside the root directory for this file, so the full path is required.
+   - **Networking → Generate Domain**. Note the URL, e.g. `https://fayora-api.up.railway.app`.
+3. Add a **Volume** to the service, mounted at `/app/storage/app/public`. This keeps uploaded photos across deploys.
+4. Under **Variables**, add the values below. Generate the key locally with `php artisan key:generate --show`.
+   ```dotenv
+   APP_NAME="FAYORA Beauty Studio"
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_KEY=base64:...                       # from key:generate --show
+   APP_URL=https://<your-api>.up.railway.app
+   APP_TIMEZONE=Africa/Harare
+   FRONTEND_URL=https://<your-site>.vercel.app
+   CORS_ALLOWED_ORIGINS=https://<your-site>.vercel.app
+   LOG_CHANNEL=stderr
+   DB_CONNECTION=mysql
+   DB_HOST=${{MySQL.MYSQLHOST}}
+   DB_PORT=${{MySQL.MYSQLPORT}}
+   DB_DATABASE=${{MySQL.MYSQLDATABASE}}
+   DB_USERNAME=${{MySQL.MYSQLUSER}}
+   DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}
+   SESSION_DRIVER=file
+   CACHE_STORE=file
+   QUEUE_CONNECTION=sync
+   MAIL_MAILER=log                          # switch to smtp/resend/mailgun later for real emails
+   MAIL_FROM_ADDRESS=bookings@fayora.co.zw
+   MAIL_FROM_NAME="FAYORA Beauty Studio"
+   ```
+5. Deploy. Opening `https://<your-api>.up.railway.app/api` should return `{"status":"ok"}`.
+6. **Optional, once only:** load the demo data, including the gallery photos. The volume must be attached first, so the images land on it. Use the [Railway CLI](https://docs.railway.com/guides/cli):
+   ```bash
+   railway link        # pick the project and API service
+   railway ssh         # opens a shell in the running container
+   php artisan db:seed --force
+   ```
+   Skip this to start with an empty salon, then create your admin account with `php artisan tinker` in the same shell:
+   `App\Models\User::create(['name' => 'Your Name', 'email' => 'you@example.com', 'password' => 'a-strong-password', 'role' => 'admin']);`
+
+**3. Vercel: website**
+1. **Add New → Project →** import this repo.
+2. **Root Directory:** `frontend`. Vercel detects Vite (build `npm run build`, output `dist`).
+3. **Environment Variables:** `VITE_API_URL=https://<your-api>.up.railway.app/api`
+4. Deploy, then copy the Vercel URL back into Railway's `FRONTEND_URL` and `CORS_ALLOWED_ORIGINS`. Railway redeploys automatically.
+
+**4. After going live**
+- If you seeded the demo data, sign in at `https://<your-site>.vercel.app/admin` and **change both demo passwords immediately** (My profile), or delete the demo users.
+- Update the business details, opening hours and stylist photos from the dashboard.
+- A custom domain can be added in Vercel (site) and Railway (API). Remember to update `APP_URL`, `FRONTEND_URL`, `CORS_ALLOWED_ORIGINS` and `VITE_API_URL` to match.
+
+### Other hosts: cPanel, a VPS or Laravel Forge
 1. Point the web root at `backend/public`.
 2. Upload the code (or `git clone`), then:
    ```bash
@@ -247,9 +309,9 @@ The app is two parts that deploy separately: the **Laravel API** (needs PHP + My
    ```
 5. **Change the demo passwords straight away** (Dashboard → My profile), or create real accounts in Users and delete the demo ones.
 
-PHP needs the `pdo_mysql`, `mbstring`, `openssl`, `fileinfo` and `gd` extensions.
+PHP needs the `pdo_mysql`, `mbstring`, `openssl` and `fileinfo` extensions (`gd` and `pdo_sqlite` too if you run the tests).
 
-### Frontend (Netlify, Vercel, cPanel or any static host)
+### Frontend on other static hosts (Netlify, cPanel…)
 ```bash
 cd frontend
 npm ci
