@@ -7,14 +7,6 @@ A full-stack web application for a modern hair, beauty and wellness studio. It h
 
 Built with **React (Vite, Tailwind CSS)** and a **Laravel REST API** using **Sanctum** authentication and **MySQL**.
 
-![Home page](docs/screenshots/home.png)
-
-| Online booking | Admin overview |
-|---|---|
-| ![Booking](docs/screenshots/booking.png) | ![Dashboard](docs/screenshots/admin-overview.png) |
-| **Calendar (day view)** | **Appointment workflow** |
-| ![Calendar](docs/screenshots/admin-calendar.png) | ![Appointment](docs/screenshots/admin-appointment.png) |
-
 ---
 
 ## What this project demonstrates
@@ -212,11 +204,10 @@ fayora-beauty-studio/
 ├── frontend/                      React + Vite + Tailwind
 │   └── src/
 │       ├── pages/site/            Home, Services, Gallery, Book, BookingStatus, Reviews, Contact
-│       ├── pages/admin/           Overview, Appointments, Calendar, Services, Stylists, Gallery, Reviews, Customers, Settings, Users
+│       ├── pages/admin/           Overview, Appointments, Calendar, Services, Stylists, Gallery, Reviews, Customers, Settings, Users, Profile
 │       ├── components/            UI kit, site layout, admin layout, appointment modal
 │       ├── context/               site settings, auth, toasts
 │       └── lib/                   API client, formatting, WhatsApp helpers
-└── docs/screenshots/
 ```
 
 ## API overview
