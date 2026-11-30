@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Support\PublicFile;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Storage;
 
 class GalleryImage extends Model
 {
@@ -27,11 +27,11 @@ class GalleryImage extends Model
 
     public function getImageUrlAttribute(): string
     {
-        return Storage::disk('public')->url($this->image_path);
+        return PublicFile::url($this->image_path);
     }
 
     public function getBeforeImageUrlAttribute(): ?string
     {
-        return $this->before_image_path ? Storage::disk('public')->url($this->before_image_path) : null;
+        return PublicFile::url($this->before_image_path);
     }
 }

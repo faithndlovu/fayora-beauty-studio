@@ -12,6 +12,8 @@ use Tests\TestCase;
  */
 class StorageServingTest extends TestCase
 {
+    use \Illuminate\Foundation\Testing\RefreshDatabase;
+
     public function test_public_uploads_are_served_by_laravel(): void
     {
         Storage::fake('public');
@@ -19,6 +21,21 @@ class StorageServingTest extends TestCase
 
         $this->get('/storage/'.$path)->assertOk();
         $this->get('/storage/gallery/missing.jpg')->assertNotFound();
+    }
+
+    public function test_image_urls_are_absolute_even_without_app_url(): void
+    {
+        config(['filesystems.disks.public.url' => '/storage']); // as when APP_URL is empty
+        $image = \App\Models\GalleryImage::forceCreate(['title' => 'Look', 'image_path' => 'gallery/look.jpg']);
+
+        // Behind Railway's HTTPS proxy
+        $this->withHeaders(['X-Forwarded-Proto' => 'https', 'X-Forwarded-Host' => 'api.example.com'])
+            ->getJson('/api/gallery')
+            ->assertOk()
+            ->assertJsonPath('0.image_url', 'https://api.example.com/storage/gallery/look.jpg');
+
+        config(['filesystems.disks.public.url' => 'api.example.com/storage']); // APP_URL without https://
+        $this->assertSame('https://api.example.com/storage/gallery/look.jpg', $image->fresh()->image_url);
     }
 
     public function test_storage_route_blocks_traversal_and_unsigned_uploads(): void
