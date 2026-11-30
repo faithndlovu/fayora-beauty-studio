@@ -17,7 +17,11 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => array_filter(array_map('trim', explode(',', env('CORS_ALLOWED_ORIGINS', '*')))),
+    // Browsers send the Origin without a trailing slash, so strip any ("https://site.app/" → "https://site.app").
+    'allowed_origins' => array_values(array_filter(array_map(
+        fn ($origin) => rtrim(trim($origin), '/'),
+        explode(',', (string) env('CORS_ALLOWED_ORIGINS', '*'))
+    ))),
 
     'allowed_origins_patterns' => [],
 
